@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>House Price Prediction</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">🏠</span>
+        <span class="logo-text">HousePredict <span class="logo-ai">AI</span></span>
+      </div>
+      <p class="header-tagline">Linear Regression · scikit-learn · Flask</p>
+    </div>
+  </header>
+
+  <!-- ── Main ────────────────────────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- Model warning -->
+    {% if not model_ready %}
+    <div class="alert alert-warning">
+      ⚠️  Model not loaded. Please run <code>python train_model.py</code> first, then restart the server.
+    </div>
+    {% endif %}
+
+    <!-- Error -->
+    {% if error %}
+    <div class="alert alert-error">
+      ❌ {{ error }}
+    </div>
+    {% endif %}
+
+    <!-- Prediction Result -->
+    {% if prediction %}
+    <div class="result-card">
+      <div class="result-label">Estimated House Price</div>
+      <div class="result-price">{{ prediction }}</div>
+      <div class="result-lakhs">{{ prediction_lakhs }}</div>
+      <div class="result-details">
+        Based on&nbsp;
+        <strong>{{ input_area }} sq ft</strong>,
+        <strong>{{ input_bedrooms }} bed</strong>,
+        <strong>{{ input_bathrooms }} bath</strong>,
+        <strong>{{ input_parking }} parking</strong>,
+        <strong>{{ input_age }} yrs old</strong>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ── Form Card ──────────────────────────────────────────── -->
+    <div class="card form-card">
+      <h2 class="card-title">Enter Property Details</h2>
+      <p class="card-subtitle">Fill in the details below to get an instant price estimate.</p>
+
+      <form method="POST" action="/predict" class="predict-form">
+
+        <div class="form-grid">
+          <!-- Area -->
+          <div class="form-group">
+            <label for="area">
+              <span class="field-icon">📐</span> Area (sq ft)
+            </label>
+            <input type="number" id="area" name="area" placeholder="e.g. 1200"
+                   min="100" max="50000" step="1"
+                   value="{{ input_area if input_area else '' }}" required/>
+            <span class="field-hint">100 – 50,000 sq ft</span>
+          </div>
+
+          <!-- Bedrooms -->
+          <div class="form-group">
+            <label for="bedrooms">
+              <span class="field-icon">🛏️</span> Bedrooms
+            </label>
+            <input type="number" id="bedrooms" name="bedrooms" placeholder="e.g. 3"
+                   min="1" max="20" step="1"
+                   value="{{ input_bedrooms if input_bedrooms else '' }}" required/>
+            <span class="field-hint">1 – 20</span>
+          </div>
+
+          <!-- Bathrooms -->
+          <div class="form-group">
+            <label for="bathrooms">
+              <span class="field-icon">🚿</span> Bathrooms
+            </label>
+            <input type="number" id="bathrooms" name="bathrooms" placeholder="e.g. 2"
+                   min="1" max="20" step="1"
+                   value="{{ input_bathrooms if input_bathrooms else '' }}" required/>
+            <span class="field-hint">1 – 20</span>
+          </div>
+
+          <!-- Parking -->
+          <div class="form-group">
+            <label for="parking">
+              <span class="field-icon">🚗</span> Parking Spots
+            </label>
+            <input type="number" id="parking" name="parking" placeholder="e.g. 1"
+                   min="0" max="10" step="1"
+                   value="{{ input_parking if input_parking is not none else '' }}" required/>
+            <span class="field-hint">0 – 10</span>
+          </div>
+
+          <!-- Age -->
+          <div class="form-group">
+            <label for="age">
+              <span class="field-icon">🏗️</span> Building Age (years)
+            </label>
+            <input type="number" id="age" name="age" placeholder="e.g. 5"
+                   min="0" max="100" step="1"
+                   value="{{ input_age if input_age is not none else '' }}" required/>
+            <span class="field-hint">0 – 100 years</span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-predict" {% if not model_ready %}disabled{% endif %}>
+          <span class="btn-icon">🔮</span> Predict Price
+        </button>
+
+      </form>
+    </div>
+
+    <!-- ── Visualisations ─────────────────────────────────────── -->
+    <section class="viz-section">
+      <h2 class="section-title">Model Visualisations</h2>
+      <p class="section-sub">Generated after running <code>python train_model.py</code></p>
+
+      <div class="viz-grid">
+        <div class="viz-card">
+          <img src="{{ url_for('static', filename='area_vs_price.png') }}"
+               alt="Area vs Price Scatter Plot"
+               onerror="this.parentElement.classList.add('img-missing'); this.style.display='none'"/>
+          <div class="viz-label">Area vs Price</div>
+          <div class="viz-placeholder">Run train_model.py to generate</div>
+        </div>
+        <div class="viz-card">
+          <img src="{{ url_for('static', filename='actual_vs_predicted.png') }}"
+               alt="Actual vs Predicted Prices"
+               onerror="this.parentElement.classList.add('img-missing'); this.style.display='none'"/>
+          <div class="viz-label">Actual vs Predicted</div>
+          <div class="viz-placeholder">Run train_model.py to generate</div>
+        </div>
+        <div class="viz-card">
+          <img src="{{ url_for('static', filename='correlation_heatmap.png') }}"
+               alt="Feature Correlation Heatmap"
+               onerror="this.parentElement.classList.add('img-missing'); this.style.display='none'"/>
+          <div class="viz-label">Correlation Heatmap</div>
+          <div class="viz-placeholder">Run train_model.py to generate</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── Footer ──────────────────────────────────────────────── -->
+  <footer class="site-footer">
+    <p>House Price Prediction · Linear Regression · Built with Flask &amp; scikit-learn</p>
+  </footer>
+
+</body>
+</html>
